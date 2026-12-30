@@ -1,0 +1,51 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Lake, orchestrator state, and local databases
+lake/
+.dagster/
+*.db
+*.sqlite
+*.sqlite3
+
+# Editor and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+
+# Webmotors captures, hunt output, and listing dumps
+scripts/samples/**
+!scripts/samples/.gitkeep
+results/
+reponse.json
+response.json
+*.jpg
+*.jpeg
+*.webp
+!docs/**/*.png
+
+# Personal / operator-specific hunt configuration
+scripts/lanes.local.json
+scripts/lanes.json.local
+
+# Generated reports that may contain listing or seller data
+achados-*.json
+achados-*.md

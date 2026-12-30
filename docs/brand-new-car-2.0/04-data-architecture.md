@@ -1,24 +1,26 @@
-# Deliverable 4 — Data Architecture Specification
+# Arquitetura de dados
 
-**Product:** CarScope (existing specs: Brand New Car 2.0)  
-**Companion:** [01-discovery-report.md](01-discovery-report.md) · [03-technical-architecture.md](03-technical-architecture.md) · [06-architecture-review.md](06-architecture-review.md)  
-**Scope:** Automotive Data Platform + how the Application Platform consumes **market** data. User workspaces are **not** modeled here.
+**Produto:** CarScope  
+**Companion:** [03 — plataforma de dados](03-data-platform.md) · [06](06-architecture-review.md) · discovery/PRD/roadmap no repo [`carscope`](https://github.com/o-eduardo/carscope)  
+**Escopo:** Automotive Data Platform + como a Application Platform consome dados de **mercado**. Workspaces de usuário **não** são modelados aqui.
 
-**Review update (2026-12-21):** Bronze lands on S3; Silver/Gold are rebuilt by Fargate jobs; any complete Bronze batch can be reprocessed without calling Webmotors.
+**Atualização 2026-12-30:** execução local-first. `LAKE_ROOT` espelha prefixos S3. Dagster no lugar de Airflow. Iceberg no Silver e no Gold analítico. Soda + dbt-expectations + Elementary. A app lê JSON publicado por sync local. Onde o texto abaixo ainda cita S3, Airflow ou Fargate como runtime do MVP, prevalecem os [ADRs](../adr/README.md) e o recorte [03](03-data-platform.md). Writer Bronze, Iceberg, dbt e publish continuam **Planned**.
+
+Termos de stack, IDs e paths permanecem em inglês.
 
 ---
 
-## 1. Principles
+## 1. Princípios
 
-1. User-specific information (budget, garage, scenarios) stays in the Application Platform.
-2. Pipeline output is **public-to-the-app market data**, not a copy of a user’s garage.
-3. Raw vendor JSON is preserved (Bronze) even when parsers fail.
-4. Open formats: JSON (raw + app contract) and Parquet (analytical tables).
-5. **S3 is the lake.** Local paths may mirror the same prefixes during development; they are not the system of record once S3 exists.
-6. The app runs on **last published Gold**, not on a live DuckDB session.
-7. **Listing history** ≠ **market trends**. Both are Gold products with different grains.
-8. **Bronze is the replay source.** Silver, Gold, DuckDB scratch files, and `*_latest.json` are derived.
-9. Ingest and processing are independent: processing consumes Bronze contracts, not a live Hunter session.
+1. Informação específica do usuário (orçamento, garagem, cenários) fica na Application Platform.
+2. A saída do pipeline é **dado de mercado público para o app**, não cópia da garagem do usuário.
+3. JSON raw do vendor é preservado (Bronze) mesmo quando parsers falham.
+4. Formatos abertos: JSON (raw + contrato do app) e Parquet (tabelas analíticas).
+5. **O lake local é o sistema de registro nesta fase.** Os prefixos espelham o layout S3. `LAKE_ROOT` é só config; migrar para S3 não deve exigir mudança de código.
+6. O app roda no **último Gold publicado**, não numa sessão DuckDB ao vivo.
+7. **Histórico de listing** ≠ **tendências de mercado**. Ambos são produtos Gold com grains diferentes.
+8. **Bronze é a fonte de replay.** Silver, Gold, arquivos scratch DuckDB e `*_latest.json` são derivados.
+9. Ingest e processamento são independentes: o processamento consome contratos Bronze, não uma sessão viva do Hunter.
 
 ---
 
@@ -81,13 +83,13 @@ The previous local diagram [`assets/adp-data-flow.png`](assets/adp-data-flow.png
 | Lane | Actor | Does | Does not |
 |------|--------|------|----------|
 | **1. Sources** | Webmotors HTTP (unofficial); optional IBGE IPCA seed; FIPE/ABVE only if Q8 | Produce payloads / public series | Persist anything |
-| **2. Ingest** | **Operator** starts Compose. **Airflow** orders tasks. **Python** `scripts/webmotors` | **The only process that writes Bronze** (S3) | Parse business rules; publish Gold |
+| **2. Ingest** | **Operator** sobe Compose. **Dagster** ordena tasks. **Python** `scripts/webmotors` | **O único processo que escreve Bronze** (`LAKE_ROOT`) | Regras de negócio; publish Gold |
 | **3. Bronze (RAW)** | S3 JSON | Immutable JSON per listing/page + `_ingest.json` | Overwrite; DuckDB table |
 | **4. Transform** | **Fargate:** Python Silver + **dbt Core on DuckDB** | Staging, **dedup**, `vehicle_config_id`, observations, aggs, tests | HTTP ingest; SPA serving |
 | **5. Gold** | dbt materializations + publish task | `opportunities_latest.json`, Parquet facts, `ami_series_latest.json` | User garage |
 | **6. Consume** | **React SPA** GET static JSON. **DynamoDB** is a *different* runtime | Import opportunities; AMI charts (Phase 3) | Query DuckDB; scrape Webmotors in prod |
 
-**Replay lane:** Airflow `carscope_replay` starts at lane 4 using an existing Bronze prefix. Lane 2 is skipped.
+**Replay lane:** o job Dagster de replay começa na lane 4 usando um prefixo Bronze existente. A lane 2 é pulada. Replay ainda é **Planned**.
 
 **dbt jobs (after Silver exists)**
 
@@ -312,7 +314,7 @@ This contract is what makes ingest and Fargate independent.
 
 ---
 
-## 6. Data quality
+## 6. Qualidade de dados
 
 Place each check in **one** primary layer. Repeat only when the second check is a different question (for example ingest counted 100 listings and Silver has 97).
 
@@ -358,7 +360,7 @@ Quality report JSON lives under `quality/dt=/run_id=/`.
 
 ---
 
-## 7. Incremental ingestion, snapshots, replay, and backfill
+## 7. Ingestão incremental, snapshots, replay e backfill
 
 | Mode | Behavior |
 |------|----------|
@@ -375,7 +377,7 @@ There is no CDC from Webmotors. “Incremental” means **incremental history of
 
 **Replay (Must)**
 
-Any complete Bronze batch on S3 can be reprocessed **without calling Webmotors**.
+Qualquer lote Bronze completo no S3 pode ser reprocessado **sem chamar a Webmotors**.
 
 | Step | Behavior |
 |------|----------|
@@ -453,7 +455,7 @@ DuckDB database file: ephemeral path inside the Fargate task (`/tmp/warehouse.du
 
 ---
 
-## 9. DuckDB and Parquet usage
+## 9. Uso de DuckDB e Parquet
 
 | Use | Engine |
 |-----|--------|
@@ -462,13 +464,13 @@ DuckDB database file: ephemeral path inside the Fargate task (`/tmp/warehouse.du
 | App | **Does not** query DuckDB. Reads JSON Gold |
 | Operator ad-hoc | DuckDB CLI locally against S3 Parquet, or Athena later |
 
-**Limitations (do not paper over)**
+**Limitações (não maquiar)**
 
-- DuckDB is **not** a multi-user database. Two Fargate tasks must not write the same `.duckdb` file.
-- Local processing does **not** automatically scale horizontally. Scale-out means more tasks over **disjoint** `run_id` partitions, with a concurrency cap.
-- Memory is bounded by the Fargate task size. If a rebuild of all history no longer fits, partition the rebuild; do not jump to Spark until measured.
-- A DuckDB file on S3 is a poor shared warehouse. Parquet is the durable analytical store.
-- The SPA must never open DuckDB.
+- DuckDB **não** é banco multi-usuário. Duas tasks Fargate não devem escrever o mesmo arquivo `.duckdb`.
+- Processamento local **não** escala horizontalmente sozinho. Scale-out significa mais tasks sobre partições `run_id` **disjuntas**, com teto de concorrência.
+- Memória é limitada pelo tamanho da task Fargate. Se o rebuild de todo o histórico não couber, particionar o rebuild; não pular para Spark até medir.
+- Arquivo DuckDB no S3 é um warehouse compartilhado ruim. Parquet é o store analítico durável.
+- O SPA nunca deve abrir DuckDB.
 
 Do not introduce a second warehouse in the MVP.
 

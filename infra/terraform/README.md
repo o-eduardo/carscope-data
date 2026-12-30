@@ -1,7 +1,7 @@
-# Data platform Terraform
+# Terraform da plataforma de dados
 
-**Status: Planned**
+**Status: Planned** — depois da migração AWS.
 
-This directory is reserved for data-platform infrastructure as code: lake, job images, task roles, and logs.
+Este diretório fica reservado à IaC da fase cloud: lake, imagens, roles e logs.
 
-Nothing in this folder is implemented yet. The existing application stack remains in `infra/template.yaml` (AWS SAM).
+Nada aqui está implementado. O MVP atual é local-first (`LAKE_ROOT`). A stack SAM da aplicação permanece no repositório [`carscope`](https://github.com/o-eduardo/carscope).

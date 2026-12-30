@@ -102,3 +102,5 @@ Ainda exportados no contrato, mas ainda não persistidos no veículo: `versao`, 
 ## Builder
 
 Implementação: `scripts/webmotors/import_contract.py` → `build_import_bundle_from_reports(reports)` (e `build_import_bundle` para um único report).
+
+Este contrato vive neste repositório. A app [`carscope`](https://github.com/o-eduardo/carscope) consome o bundle. JSON Schema versionado e fixture de Gold entram quando o publish existir (L3). Até lá, `GET /api/import-bundle` em `:8765` permanece o caminho de import.

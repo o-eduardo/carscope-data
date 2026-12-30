@@ -29,7 +29,7 @@ from webmotors.lane import resolve_schedule
 from webmotors.report import build_report_view
 from webmotors.runner import DEFAULT_LANES_FILE, DEFAULT_RESULTS, run_car_hunter
 
-HOST = "127.0.0.1"
+HOST = os.environ.get("CAR_HUNTER_HOST", "127.0.0.1")
 PORT = 8765
 UI_DIR = Path(__file__).resolve().parent / "car_hunter_ui"
 

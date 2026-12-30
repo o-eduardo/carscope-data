@@ -1,35 +1,37 @@
-# Data Engineering architecture overview
+# Overview da arquitetura de Data Engineering
 
-**Status:** design approved; platform implementation not started.
+**Status:** L0 no ar; pipeline medalhão ainda **Planned**.
 
-## Target flow
+## Fluxo alvo
 
-1. Local Python Hunter writes immutable Bronze JSON. Planned store: S3.
-2. Airflow orchestrates hunt and downstream jobs. **Planned.**
-3. On-demand processing builds Silver and Gold with Python, dbt, and DuckDB. **Planned.**
-4. The SPA reads the last published Gold JSON. **Planned.**
-5. Any complete Bronze batch can be replayed without calling Webmotors. **Planned.**
+1. O Hunter Python local grava Bronze JSON imutável. Store atual: lake local em `LAKE_ROOT`, prefixos iguais aos do S3.
+2. Dagster orquestra ingest e jobs downstream. **L0:** projeto vazio. Assets **Planned**.
+3. Processamento monta Silver e Gold com Python, dbt e DuckDB. Silver/Gold analítico em Iceberg. **Planned.**
+4. A SPA lê o último JSON Gold publicado, via sync local. **Planned.**
+5. Qualquer lote Bronze completo pode ser reprocessado sem chamar a Webmotors. **Planned.**
 
 ```mermaid
 flowchart LR
-  SRC[Unofficial listing HTTP] --> H[Local Hunter]
+  SRC[HTTP nao oficial] --> H[Hunter local]
   H --> B[Bronze JSON]
-  B --> S[Silver Parquet]
+  B --> S[Silver Iceberg]
   S --> G[Gold snapshots]
-  G --> SPA[React SPA]
-  B -.->|replay without source| S
+  G --> SPA[SPA React]
+  B -.->|replay sem a fonte| S
 ```
 
-## Current runtime
+## Runtime atual
 
-The local Hunter writes dated triage reports under `results/`. Those files are gitignored. They are not a Bronze archive.
+O Hunter grava reports datados em `results/` (gitignorado). Isso ainda não é arquivo Bronze. O import da app continua em `:8765` até o Gold existir.
 
-## Design constraints
+`docker compose up` sobe Dagster (definitions vazias) e o operador. `LAKE_ROOT` default é `./lake`.
 
-- Only Hunter writes Bronze.
-- dbt never calls Webmotors.
-- The SPA never opens DuckDB.
-- Processing jobs must not receive ingest cookies.
-- Failed quality gates keep the previous Gold snapshot.
+## Restrições
 
-See [technical architecture](../brand-new-car-2.0/03-technical-architecture.md) and [data architecture](../brand-new-car-2.0/04-data-architecture.md).
+- Só o Hunter escreve Bronze.
+- dbt nunca chama a Webmotors.
+- A SPA nunca abre DuckDB.
+- Jobs de processamento não recebem cookies de ingest.
+- Gate de qualidade falho mantém o snapshot Gold anterior.
+
+Ver [03 — plataforma de dados](../brand-new-car-2.0/03-data-platform.md) e [04](../brand-new-car-2.0/04-data-architecture.md).

@@ -1,24 +1,24 @@
-# Car Hunter lanes (synthetic catalog)
+# Lanes do Car Hunter (catálogo sintético)
 
-This public catalog contains **example** search lanes only. It does not include a personal buying profile, seller list, or live hunt configuration.
+Este catálogo público contém só lanes de busca de **exemplo**. Não inclui perfil pessoal de compra, lista de vendedores nem configuração viva de hunt.
 
-The executable source is the `car-hunter-lanes` block below. Sync it with:
+A fonte executável é o bloco `car-hunter-lanes` abaixo. Sincronize com:
 
 ```bash
 python scripts/sync_lanes_from_doc.py
 ```
 
-Keep operator-specific lanes in a local file and pass `--lanes-file` when needed. Do not commit personal budgets, seller contacts, or captured listing IDs.
+Lanes específicas do operador ficam em arquivo local e entram com `--lanes-file`. Não faça commit de orçamento pessoal, contato de vendedor ou IDs de anúncio capturados.
 
-Technical filter notes: [webmotors-api-filtros.md](webmotors-api-filtros.md)
+Notas técnicas de filtro: [webmotors-api-filtros.md](webmotors-api-filtros.md)
 
-## Example rules
+## Regras de exemplo
 
-- Geography in this demo: São Paulo
-- Transmission: automatic
-- One enabled demo lane
+- Geografia deste demo: São Paulo
+- Câmbio: automático
+- Uma lane demo habilitada
 
-## Appendix — executable lane definition
+## Apêndice — definição executável das lanes
 
 ```car-hunter-lanes
 {
