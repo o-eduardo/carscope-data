@@ -1,0 +1,42 @@
+services:
+  dagster-webserver:
+    build: .
+    command: dagster-webserver -h 0.0.0.0 -p 3000 -m carscope_data.definitions
+    ports:
+      - "3000:3000"
+    environment:
+      LAKE_ROOT: /app/lake
+      DAGSTER_HOME: /app/.dagster
+      PYTHONPATH: /app:/app/scripts:/app/orchestration
+    volumes:
+      - ./lake:/app/lake
+      - dagster_home:/app/.dagster
+
+  dagster-daemon:
+    build: .
+    command: dagster-daemon run -m carscope_data.definitions
+    environment:
+      LAKE_ROOT: /app/lake
+      DAGSTER_HOME: /app/.dagster
+      PYTHONPATH: /app:/app/scripts:/app/orchestration
+    volumes:
+      - ./lake:/app/lake
+      - dagster_home:/app/.dagster
+    depends_on:
+      - dagster-webserver
+
+  hunter:
+    build: .
+    command: python scripts/car_hunter_app.py --api-only
+    ports:
+      - "8765:8765"
+    environment:
+      LAKE_ROOT: /app/lake
+      CAR_HUNTER_HOST: 0.0.0.0
+      PYTHONPATH: /app:/app/scripts
+    volumes:
+      - ./lake:/app/lake
+      - ./results:/app/results
+
+volumes:
+  dagster_home:

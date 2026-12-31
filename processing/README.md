@@ -1,7 +1,11 @@
-# Processing
+# Processamento
 
-**Status: Planned**
+**Status:** L0 parcial.
 
-This directory is reserved for Python Silver transforms, quality checks, and Gold publication jobs.
+Este diretório guarda transforms Python, checks de qualidade e jobs de publicação Gold.
 
-Nothing in this folder is implemented yet. Current Hunter code remains in `scripts/`.
+**Implemented agora:** resolução de `LAKE_ROOT` e criação dos prefixos locais que espelham o layout S3 (`processing/lake.py`).
+
+**Planned:** writer Bronze, Silver Iceberg, rejects, `_process.json`, publish Gold e replay.
+
+O Hunter continua em `scripts/`. dbt não chama a Webmotors. A SPA nunca abre DuckDB.

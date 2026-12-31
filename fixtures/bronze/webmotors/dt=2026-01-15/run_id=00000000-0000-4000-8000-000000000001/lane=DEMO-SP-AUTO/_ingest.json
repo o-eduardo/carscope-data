@@ -1,0 +1,15 @@
+{
+  "run_id": "00000000-0000-4000-8000-000000000001",
+  "lane_id": "DEMO-SP-AUTO",
+  "source": "webmotors.search",
+  "requested_url": "https://www.webmotors.com.br/api/search/car?synthetic=1",
+  "http_status": 200,
+  "fetched_at": "2026-01-15T12:00:00Z",
+  "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schema_hint": "search_results",
+  "auth_state": "none",
+  "page_count": 1,
+  "listing_count": 1,
+  "ingest_status": "complete",
+  "contract_version": 1
+}

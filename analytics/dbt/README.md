@@ -1,7 +1,7 @@
-# dbt analytics engineering
+# Analytics engineering com dbt
 
-**Status: Planned**
+**Status: Planned** (L3).
 
-This directory is reserved for the dbt project that will build analytical models on DuckDB.
+Este diretório fica reservado ao projeto dbt Core + DuckDB.
 
-Nothing in this folder is implemented yet. dbt must not call Webmotors.
+Nada de modelo, snapshot SCD2 ou teste dbt está implementado ainda. O dbt não chama a Webmotors. Iceberg no Silver/Gold analítico entra em L2/L3, conforme [`docs/adr/0003-iceberg.md`](../../docs/adr/0003-iceberg.md).

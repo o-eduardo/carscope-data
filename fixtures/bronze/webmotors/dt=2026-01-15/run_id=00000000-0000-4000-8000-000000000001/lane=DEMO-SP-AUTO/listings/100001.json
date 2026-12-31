@@ -1,0 +1,13 @@
+{
+  "UniqueId": 100001,
+  "Specification": {
+    "Make": { "Value": "MARCA-DEMO" },
+    "Model": { "Value": "MODELO-DEMO" },
+    "Version": { "Value": "1.0 DEMO" },
+    "YearFabrication": 2019,
+    "YearModel": 2020
+  },
+  "Prices": { "Price": "50000" },
+  "Seller": { "SellerType": "PF" },
+  "Km": 40000
+}

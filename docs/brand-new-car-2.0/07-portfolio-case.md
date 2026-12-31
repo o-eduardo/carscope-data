@@ -1,147 +1,149 @@
-# Deliverable 7 — Portfolio Case Definition
+# Case de portfólio
 
-**Product:** CarScope  
-**Companions:** [03](03-technical-architecture.md) · [04](04-data-architecture.md) · [05](05-roadmap-and-decisions.md) · [06](06-architecture-review.md)  
-**Audience:** Data Engineer / Analytics Engineer interviews  
-**Status:** Target narrative. Most platform capabilities below are **Planned** or **Proposed**, not implemented. Say so in interviews.
+**Produto:** CarScope Data  
+**Companions:** [03](03-data-platform.md) · [04](04-data-architecture.md) · [06](06-architecture-review.md)  
+**Público:** entrevistas de Data Engineer / Analytics Engineer  
+**Status:** Narrativa alvo. L0 (Hunter, Compose, Dagster vazio, `LAKE_ROOT`) está **Implemented**. Medalhão, Iceberg, dbt, publish, replay e qualidade estão **Planned**. Dizer isso na entrevista.
 
----
-
-## 1. One-sentence case
-
-CarScope turns unofficial used-car listing extracts into versioned market data products: local ingest writes immutable Bronze to S3, on-demand Fargate jobs rebuild Silver/Gold with dbt and DuckDB, and any stored Bronze batch can be reprocessed without calling the source again.
+**Atualização 2026-12-30:** competências a demonstrar passam a incluir Dagster, Iceberg, SCD2, Soda e Elementary. Airflow, Fargate e S3 deixam de ser o recorte do MVP local.
 
 ---
 
-## 2. Technical competencies demonstrated
+## 1. Case em uma frase
 
-| Competency | Where it shows up | Honest status today |
-|------------|-------------------|---------------------|
-| API ingestion, pagination, rate limits | Hunter `search_service` / `client.fetch_json` | Implemented locally |
-| Raw payload preservation | Bronze JSON + `_ingest.json` on S3 | Planned |
-| Orchestration | Local Airflow DAGs, retries, pools | Planned |
-| Cloud job execution | ECS Fargate + ECR image pins | Proposed |
-| Lake design | S3 prefixes, Parquet, publish pointers | Proposed |
-| Analytics engineering | dbt staging/int/marts, tests, docs, incremental facts | Planned |
-| Dimensional modeling | observations, config dim, AMI marts | Planned |
-| Data quality | Layered checks, reject files, publish gate | Planned |
-| Reproducibility | Bronze replay DAG | Planned (required for DE MVP) |
-| IaC and CI/CD | Terraform data platform; GitHub Actions; SAM for app | SAM skeleton implemented; rest missing |
-| Security / IAM | Separate ingest, operator, task, and public-read roles | Proposed |
-| Cost control | On-demand tasks, no NAT/MWAA, budget alarm | Proposed |
-| Product integration | SPA reads last published Gold; pipeline never writes user garage | Partially implemented (SPA exists; publish path does not) |
-
-Do not claim production scale, official marketplace APIs, or multi-year national coverage.
+O CarScope transforma extracts não oficiais de anúncios de usados em data products de mercado versionados: o ingest local grava Bronze imutável no lake (`LAKE_ROOT`), Dagster orquestra Silver/Gold com dbt, DuckDB e Iceberg, e qualquer lote Bronze armazenado pode ser reprocessado sem chamar a fonte de novo.
 
 ---
 
-## 3. Engineering problems solved
+## 2. Competências técnicas demonstradas
 
-1. **Unofficial, fragile source.** Ingest stays local; processing never depends on a live cookie. Auth failure is a failed run, not an empty success.
-2. **History vs latest snapshot.** Observations are append-only across hunts; Gold opportunities are a published latest contract.
-3. **Identity.** Market series use `vehicle_config_id`, not listing SKU and not a messy trim string alone.
-4. **Reprocessing.** Parser fixes replay Bronze. The source is not scraped again to rebuild Silver/Gold.
-5. **App independence.** Buyers use the last good published snapshot when Airflow or Fargate is down.
-6. **Quality as a gate.** Failed tests keep previous Gold.
-7. **Cost.** Downstream cloud jobs stop when finished; idle NAT/MWAA are rejected for MVP.
-8. **Honest analytics.** Listed ask ≠ sale price; disappearance ≠ sold; AMI captions sample coverage.
+| Competência | Onde aparece | Status honesto hoje |
+|-------------|--------------|---------------------|
+| Ingestão de API, paginação, rate limit | Hunter `search_service` / `client.fetch_json` | Implemented localmente |
+| Preservação de payload raw | Bronze JSON + `_ingest.json` em `LAKE_ROOT` | Planned |
+| Orquestração | Dagster assets, lineage, checks, partições | L0 vazio Implemented; assets Planned |
+| Table format | Iceberg + catálogo local, time travel | Planned |
+| Desenho de lake | Prefixos espelhando S3, ponteiros de publish | Layout L0 Implemented; publish Planned |
+| Analytics engineering | dbt staging/int/marts, testes, docs, facts incrementais | Planned |
+| Modelagem dimensional | observations, dim de config, marts AMI | Planned |
+| Qualidade de dados | Checks em camadas, arquivos de reject, gate de publish | Planned |
+| Reprodutibilidade | DAG de replay Bronze | Planned (obrigatório no MVP DE) |
+| IaC e CI/CD | Terraform da plataforma de dados; GitHub Actions; SAM no app | Esqueleto SAM implemented; resto missing |
+| Segurança / IAM | Roles separadas de ingest, operator, task e leitura pública | Proposed |
+| Controle de custo | Tasks on-demand, sem NAT/MWAA, budget alarm | Proposed |
+| Integração com produto | SPA lê o último Gold publicado; pipeline nunca escreve a garagem do usuário | Parcialmente implemented (SPA existe; publish não) |
 
----
-
-## 4. Architecture decisions worth explaining
-
-Use the ADR candidates in [05](05-roadmap-and-decisions.md). In an interview, prioritize:
-
-| Decision | Trade-off to say out loud |
-|----------|---------------------------|
-| Local ingest vs Fargate scrape | Legal/ops risk and IP reputation vs a fully cloud story |
-| Local Airflow vs MWAA | Laptop uptime vs ~$200+/month idle managed Airflow |
-| Fargate vs local-only dbt | Portfolio cloud execution vs simpler laptop path |
-| DuckDB in-task vs warehouse server | Zero warehouse bill vs no concurrent writers |
-| Parquet files vs Iceberg | Simplicity at this volume vs table-format features |
-| S3 Bronze vs re-scrape | Storage and contract discipline vs irreproducible rebuilds |
-| Public subnet + public IP vs NAT | Small per-task IPv4 charge vs ~$33/month idle NAT |
-| SAM + Terraform vs one IaC tool | Keep working app stack vs purity |
-| dbt tests vs Great Expectations | Enough for current grain vs extra framework |
-| Static JSON Gold vs query engine for SPA | App stays up and cheap vs live SQL |
+Não reivindicar escala de produção, APIs oficiais de marketplace ou coverage nacional plurianual.
 
 ---
 
-## 5. Suggested demonstrations
+## 3. Problemas de engenharia resolvidos
 
-Capture evidence; do not rely on slides alone.
-
-### Demo A — Hunt to published Gold
-
-1. Trigger `carscope_hunt`.
-2. Show S3 Bronze prefix with `_ingest.json` (`run_id`, `payload_hash`, `auth_state`, no secrets).
-3. Show Airflow triggering Fargate; CloudWatch logs with the same `run_id`.
-4. Show dbt tests and `opportunities_latest.json` with `generatedAt`.
-5. Import the snapshot in the SPA.
-
-### Demo B — Bronze replay (required portfolio proof)
-
-1. Pick a complete Bronze `run_id` already on S3.
-2. Remove or ignore derived Silver/Gold for that batch in a non-prod prefix.
-3. Run `carscope_replay` with Webmotors egress blocked (or credentials absent from the task).
-4. Show Silver/Gold rebuilt, observation counts unchanged vs the previous successful publish of that batch + code version.
-5. Show that a deliberate dbt failure does **not** replace `*_latest`.
-
-### Demo C — Failure handling
-
-1. Expire or omit the Webmotors cookie.
-2. Show ingest task failed, `_ingest.json` `auth_state=failed`, publish skipped, SPA still serving previous Gold.
-
-### Demo D — Incremental history
-
-1. Hunt the same listing on two days.
-2. Show two observation rows, one listing, presence state not “sold” if the ad is missing on day 3.
-
-### Demo E — Cost and IAM
-
-1. Show task stopped after the job.
-2. Show task role cannot read ingest secrets and cannot write DynamoDB user items.
-3. Show budget alarm and log retention settings.
+1. **Fonte não oficial e frágil.** Ingest permanece local; o processamento nunca depende de cookie vivo. Falha de auth é run failed, não sucesso vazio.
+2. **Histórico vs snapshot latest.** Observations são append-only entre hunts; Gold de oportunidades é contrato latest publicado.
+3. **Identity.** Séries de mercado usam `vehicle_config_id`, não SKU de listing e não só a string bagunçada de trim.
+4. **Reprocessamento.** Correção de parser faz replay do Bronze. A fonte não é scrapada de novo para reconstruir Silver/Gold.
+5. **Independência do app.** Buyers usam o último snapshot bom quando Airflow ou Fargate estão parados.
+6. **Qualidade como gate.** Testes falhos mantêm o Gold anterior.
+7. **Custo.** Jobs cloud downstream param ao terminar; NAT/MWAA ociosos são rejeitados no MVP.
+8. **Analytics honestos.** Listed ask ≠ preço de venda; desaparecimento ≠ sold; legendas AMI declaram coverage da amostra.
 
 ---
 
-## 6. Evidence to keep in the repository (when implementation starts)
+## 4. Decisões de arquitetura que vale explicar
 
-| Evidence | Why a hiring reader cares |
-|----------|---------------------------|
-| Architecture diagrams in 03/04/06 | Planes and data lifecycle |
-| ADR files | Decisions and rejected alternatives |
-| `_ingest.json` / `_process.json` / `_publish.json` samples (sanitized) | Contracts and metadata |
-| dbt docs / lineage screenshot | Analytics engineering |
-| CI log of fixture replay without Webmotors | Reproducibility |
-| Quality report JSON | Measurable indicators |
-| Terraform plan | Deployable infrastructure |
-| Cost note with actual bill | Honest operations |
+Usar os [ADRs aceitos](../adr/README.md). Na entrevista, priorizar:
 
-Sanitize listing PII before any public commit. Do not publish `reponse.json` or live cookies.
-
----
-
-## 7. What not to say
-
-- “We scrape Webmotors officially.”
-- “DuckDB is our production multi-user warehouse.”
-- “The pipeline is always on in AWS.”
-- “Disappeared listings were sold.”
-- “This is a national price index.”
-- “The architecture is zero cost.”
-- “Fargate ingest is already the design.” It is a gated future option.
+| Decisão | Trade-off para dizer em voz alta |
+|---------|----------------------------------|
+| Ingest local vs scrape no Fargate | Risco legal/ops e reputação de IP vs história 100% cloud |
+| Airflow local vs MWAA | Uptime do laptop vs ~US$ 200+/mês de Airflow gerenciado ocioso |
+| Fargate vs dbt só local | Execução cloud de portfólio vs caminho mais simples no laptop |
+| DuckDB in-task vs servidor de warehouse | Zero conta de warehouse vs sem writers concorrentes |
+| Arquivos Parquet vs Iceberg | Simplicidade neste volume vs recursos de table format |
+| Bronze no S3 vs re-scrape | Storage e disciplina de contrato vs rebuild irreproduzível |
+| Subnet pública + IP público vs NAT | Cobrança pequena de IPv4 por task vs ~US$ 33/mês de NAT ocioso |
+| SAM + Terraform vs uma só ferramenta de IaC | Manter stack do app que funciona vs pureza |
+| Testes dbt vs Great Expectations | Suficiente no grain atual vs framework extra |
+| JSON Gold estático vs engine de query no SPA | App permanece no ar e barato vs SQL ao vivo |
 
 ---
 
-## 8. Repository practices the case should eventually show
+## 5. Demonstrações sugeridas
 
-These are **Planned**, not current:
+Capturar evidência; não depender só de slides.
 
-- Modular Python (`scripts/webmotors` already exists; Bronze writer and S3 client should stay separate from triage).
-- Config vs business logic (lanes, delays, bucket prefixes, image tags).
-- Unit tests (Hunter + engines), integration tests (S3 contract), CI fixture replay.
-- `.env.example`; no secrets in images.
-- Troubleshooting runbook: Airflow → metadata objects → CloudWatch → Bronze prefix.
+### Demo A — Hunt até Gold publicado
 
-The current tree still has **no git, CI, Compose, Airflow, dbt, or Terraform** ([01](01-discovery-report.md)). The portfolio case is the target, not a description of today’s runtime.
+1. Disparar `carscope_hunt`.
+2. Mostrar prefixo Bronze no S3 com `_ingest.json` (`run_id`, `payload_hash`, `auth_state`, sem secrets).
+3. Mostrar Airflow disparando Fargate; logs CloudWatch com o mesmo `run_id`.
+4. Mostrar testes dbt e `opportunities_latest.json` com `generatedAt`.
+5. Importar o snapshot no SPA.
+
+### Demo B — Replay de Bronze (prova obrigatória de portfólio)
+
+1. Escolher um `run_id` Bronze completo já no S3.
+2. Remover ou ignorar Silver/Gold derivados daquele lote num prefixo non-prod.
+3. Rodar `carscope_replay` com egress à Webmotors bloqueado (ou sem credencial na task).
+4. Mostrar Silver/Gold reconstruídos, contagens de observation iguais às do publish bem-sucedido anterior daquele lote + versão de código.
+5. Mostrar que uma falha dbt deliberada **não** substitui `*_latest`.
+
+### Demo C — Tratamento de falha
+
+1. Expirar ou omitir o cookie Webmotors.
+2. Mostrar task de ingest failed, `_ingest.json` `auth_state=failed`, publish pulado, SPA ainda servindo o Gold anterior.
+
+### Demo D — Histórico incremental
+
+1. Hunt do mesmo listing em dois dias.
+2. Mostrar duas linhas de observation, um listing, estado de presence que não é “sold” se o anúncio faltar no dia 3.
+
+### Demo E — Custo e IAM
+
+1. Mostrar task parada depois do job.
+2. Mostrar que a task role não lê secrets de ingest e não escreve itens DynamoDB de usuário.
+3. Mostrar budget alarm e retenção de log.
+
+---
+
+## 6. Evidências a guardar no repositório (quando a implementação começar)
+
+| Evidência | Por que importa para o hiring reader |
+|-----------|--------------------------------------|
+| Diagramas de arquitetura em 03/04/06 | Planos e ciclo de vida dos dados |
+| Arquivos ADR | Decisões e alternativas rejeitadas |
+| Amostras sanitizadas de `_ingest.json` / `_process.json` / `_publish.json` | Contratos e metadata |
+| dbt docs / screenshot de lineage | Analytics engineering |
+| Log de CI do replay de fixture sem Webmotors | Reprodutibilidade |
+| JSON de quality report | Indicadores mensuráveis |
+| Terraform plan | Infraestrutura implantável |
+| Nota de custo com conta real | Operação honesta |
+
+Sanitizar PII de listing antes de qualquer commit público. Não publicar `reponse.json` nem cookies vivos.
+
+---
+
+## 7. O que não dizer
+
+- “Fazemos scrape oficial da Webmotors.”
+- “DuckDB é nosso warehouse multi-usuário de produção.”
+- “O pipeline está always-on na AWS.”
+- “Anúncios que desapareceram foram vendidos.”
+- “Isto é um índice nacional de preços.”
+- “A arquitetura custa zero.”
+- “Ingest no Fargate já é o desenho.” É opção futura com gate.
+
+---
+
+## 8. Práticas de repositório que o case deve mostrar depois
+
+Isto está **Planned**, não é o estado atual:
+
+- Python modular (`scripts/webmotors` já existe; writer Bronze e client S3 devem ficar separados da triage).
+- Config vs lógica de negócio (lanes, delays, prefixos de bucket, tags de imagem).
+- Unit tests (Hunter + engines), integration tests (contrato S3), replay de fixture no CI.
+- `.env.example`; sem secrets em imagens.
+- Runbook de troubleshooting: Airflow → objetos de metadata → CloudWatch → prefixo Bronze.
+
+A árvore atual **tem** git, CI, Compose L0, Dagster vazio e `LAKE_ROOT`. Ainda **não** tem writer Bronze, dbt, Iceberg, publish Gold nem replay. O case de portfólio descreve o alvo; o runtime de hoje está no [README](../../README.md).

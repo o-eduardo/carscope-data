@@ -1,20 +1,22 @@
-# Portfolio case
+# Case de portfólio
 
-CarScope is meant to demonstrate ingest, contracts, lake design, orchestration, analytics engineering, quality gates, and replay.
+O CarScope Data demonstra ingest, contratos, lake, orquestração, analytics engineering, quality gates e replay.
 
-## Interview rule
+## Regra de entrevista
 
-Say what is implemented and what is still planned.
+Diga o que está implementado e o que ainda está planejado.
 
-**Implemented today:** React decision app, local Hunter, import contract, optional personal SAM API, unit tests.
+**Implemented hoje:** Hunter local, contrato de import, testes, fundação L0 (`LAKE_ROOT`, Compose, Dagster vazio, fixtures sintéticas).
 
-**Planned:** S3 Bronze, Airflow, Fargate processing, dbt, Gold publication, Market Intelligence.
+**Planned:** Bronze de verdade, Silver/Gold Iceberg, dbt, Dagster com assets, publish Gold, replay, Soda, Elementary, AMI, migração AWS.
 
-## Do not claim
+A aplicação React vive no repositório [`carscope`](https://github.com/o-eduardo/carscope).
 
-- Official marketplace APIs
-- Production scale or national price coverage
-- That a missing listing was sold
-- That Airflow, dbt, or the lake already run in this repository
+## Não reivindicar
 
-Source case definition: [../brand-new-car-2.0/07-portfolio-case.md](../brand-new-car-2.0/07-portfolio-case.md)
+- APIs oficiais de marketplace
+- Escala de produção ou coverage nacional de preço
+- Que anúncio ausente foi vendido
+- Que o lake medalhão, o dbt ou o publish Gold já rodam neste repositório
+
+Definição do case: [../brand-new-car-2.0/07-portfolio-case.md](../brand-new-car-2.0/07-portfolio-case.md)
